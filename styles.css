@@ -592,3 +592,20 @@ font-size: 24px;
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
   .fly-leaf { opacity: .75; animation: none !important; transform: translate3d(0,0,0) !important; }
 }
+
+/* Тренировка: чек-лист */
+.wk-row { padding: 10px 0; border-bottom: 1px solid var(--border2); }
+.wk-head { display: flex; align-items: center; gap: 10px; }
+.wk-check { position: relative; display: inline-flex; flex: none; }
+.wk-check input { position: absolute; opacity: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
+.wk-box { width: 22px; height: 22px; border-radius: 7px; border: 1.5px solid var(--border2); background: var(--cream2); display: inline-block; position: relative; }
+.wk-check input:checked + .wk-box { background: var(--sage); border-color: var(--sage); }
+.wk-check input:checked + .wk-box::after { content: ''; position: absolute; left: 6px; top: 2px; width: 6px; height: 11px; border: solid #fff; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.wk-name { flex: 1; font-size: 15px; color: var(--ink); cursor: pointer; }
+.wk-swap { background: none; border: 1px solid var(--border2); border-radius: 6px; padding: 3px 9px; font-size: 13px; color: var(--ink3); cursor: pointer; }
+.wk-inputs { margin-top: 8px; }
+.wk-off .wk-inputs { display: none; }
+.wk-off .wk-name { color: var(--ink3); }
+.wk-add { display: flex; gap: 8px; margin-top: 12px; }
+.wk-add .form-field { flex: 1; }
+.wk-plus { width: 44px; border-radius: 10px; border: 1px solid var(--border2); background: var(--sage-soft); font-size: 22px; color: var(--ink); cursor: pointer; }
