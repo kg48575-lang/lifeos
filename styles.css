@@ -609,3 +609,11 @@ font-size: 24px;
 .wk-add { display: flex; gap: 8px; margin-top: 12px; }
 .wk-add .form-field { flex: 1; }
 .wk-plus { width: 44px; border-radius: 10px; border: 1px solid var(--border2); background: var(--sage-soft); font-size: 22px; color: var(--ink); cursor: pointer; }
+.wk-sec { font-size: 11px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink3); margin: 14px 0 2px; }
+.wk-trend { display: block; font-size: 11px; color: var(--ink3); margin-top: 1px; }
+.wk-bar { margin: 8px 0; font-size: 14px; }
+.wk-bar-top { display: flex; justify-content: space-between; margin-bottom: 4px; }
+.wk-bar-track { height: 8px; border-radius: 4px; background: var(--cream2); overflow: hidden; }
+.wk-bar-fill { height: 100%; background: var(--sage); border-radius: 4px; }
+/* 16px: iOS не приближает экран при вводе */
+.form-field, .chat-field, select.form-field { font-size: 16px !important; }
