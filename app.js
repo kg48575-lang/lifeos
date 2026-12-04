@@ -13,8 +13,20 @@ tg.expand();
 });
 const API = "https://script.google.com/macros/s/AKfycbxcCGzOir9xYySL5cOFdGl2xcBmvsilm2_MxfcXJpAcppYqXfPKeRReo5ttp-iWrzpJwA/exec";
 let TOKEN = localStorage.getItem('los_token');
+function saveToken(t) {
+TOKEN = t;
+try { localStorage.setItem('los_token', t); } catch(e) {}
+try { window.Telegram?.WebApp?.CloudStorage?.setItem('los_token', t, function(){}); } catch(e) {}
+}
 function checkAuth() {
-if (TOKEN) { showApp(); loadAll(); }
+if (TOKEN) { showApp(); loadAll(); return; }
+// В мини-приложении Telegram localStorage может быть пустым — берём токен из облачного хранилища Telegram
+try {
+const cs = window.Telegram?.WebApp?.CloudStorage;
+if (cs) cs.getItem('los_token', function(err, val) {
+if (!err && val) { TOKEN = val; try { localStorage.setItem('los_token', val); } catch(e) {} showApp(); loadAll(); }
+});
+} catch(e) {}
 }
 async function requestCode() {
 const btn = document.getElementById('req-btn');
@@ -32,8 +44,7 @@ async function verifyCode() {
 const code = document.getElementById('code-inp').value;
 const r = await call({ action: 'verify_code', code });
 if (r.ok && r.token) {
-TOKEN = r.token;
-localStorage.setItem('los_token', TOKEN);
+saveToken(r.token);
 showApp(); loadAll();
 } else {
 document.getElementById('auth-err').style.display = '';
@@ -381,10 +392,10 @@ function openMeasurementModal() {
 const latest = window._latestHealth || {};
 openModal(`
 <div class="modal-title">Записать замер</div>
-<div class="form-group"><label class="form-lbl">Вес (кг)</label><input class="form-field" id="bm-weight" type="number" step="0.1" value="${latest.weight || ''}"></div>
+<div class="form-group"><label class="form-lbl">Вес (кг)</label><input class="form-field" id="bm-weight" type="text" inputmode="decimal" step="0.1" value="${latest.weight || ''}"></div>
 <div class="form-2col">
-<div class="form-group"><label class="form-lbl">% жира</label><input class="form-field" id="bm-fat" type="number" step="0.1" value="${latest.fat || ''}"></div>
-<div class="form-group"><label class="form-lbl">Мышцы (кг)</label><input class="form-field" id="bm-muscle" type="number" step="0.1" value="${latest.muscle || ''}"></div>
+<div class="form-group"><label class="form-lbl">% жира</label><input class="form-field" id="bm-fat" type="text" inputmode="decimal" step="0.1" value="${latest.fat || ''}"></div>
+<div class="form-group"><label class="form-lbl">Мышцы (кг)</label><input class="form-field" id="bm-muscle" type="text" inputmode="decimal" step="0.1" value="${latest.muscle || ''}"></div>
 </div>
 <div class="form-2col">
 <div class="form-group"><label class="form-lbl">Обхват груди</label><input class="form-field" id="bm-chest" type="text" placeholder="93-94 см"></div>
@@ -520,7 +531,7 @@ if (!m) return;
 openModal(`
 <div class="modal-title">Запись за ${m.date}</div>
 <div class="form-group" style="text-align:center">
-<input class="form-field" id="em-score" type="number" min="1" max="10" value="${m.score||''}"
+<input class="form-field" id="em-score" type="text" inputmode="decimal" min="1" max="10" value="${m.score||''}"
 style="font-size:36px;letter-spacing:8px;text-align:center;padding:18px">
 </div>
 <div class="form-group">
@@ -614,6 +625,9 @@ let html = '';
 html += `<div class="flow"><div class="card">
 <div class="card-top"><span class="card-eyebrow">Начать тренировку</span></div>
 <div class="chip-row">`;
+const lastType = workouts.length ? workouts[0].type : '';
+const mainT = templates.find(t => t.name === lastType) || templates[0];
+if (mainT) html = html.replace('<div class="chip-row">', `<button class="add-btn" style="margin:0 16px 12px;width:calc(100% - 32px)" onclick="startWorkout(${encodeData(mainT)})">Открыть тренировку · ${mainT.name}</button><div class="chip-row">`);
 templates.forEach(t => {
 html += `<button class="chip" onclick="startWorkout(${encodeData(t)})">${t.name}</button>`;
 });
@@ -668,9 +682,9 @@ function templateExerciseRow(i) {
 return `<div class="form-group" id="nt-row-${i}">
 <input class="form-field" id="nt-ex-name-${i}" type="text" placeholder="Название упражнения" style="margin-bottom:6px">
 <div class="form-3col">
-<input class="form-field" type="number" placeholder="подх." id="nt-ex-sets-${i}" style="text-align:center">
+<input class="form-field" type="text" inputmode="decimal" placeholder="подх." id="nt-ex-sets-${i}" style="text-align:center">
 <input class="form-field" type="text" placeholder="повт. или время (40 сек)" id="nt-ex-reps-${i}" style="text-align:center">
-<input class="form-field" type="number" placeholder="кг" id="nt-ex-weight-${i}" style="text-align:center">
+<input class="form-field" type="text" inputmode="decimal" placeholder="кг" id="nt-ex-weight-${i}" style="text-align:center">
 </div>
 <input class="form-field" id="nt-ex-alt-${i}" type="text" placeholder="Замена, если не подойдёт (необязательно)" style="margin-top:6px;font-size:13px">
 </div>`;
@@ -733,9 +747,9 @@ let exHtml = exercises.map((ex, i) => `
 <label class="form-lbl" style="margin-bottom:7px">${ex.name || 'Упражнение ' + (i+1)}</label>
 <input type="hidden" id="ew-name-${i}" value="${esc(ex.name || '')}">
 <div class="form-3col">
-<input class="form-field" type="number" placeholder="подх." value="${ex.sets || ''}" id="ew-s${i}" style="text-align:center">
+<input class="form-field" type="text" inputmode="decimal" placeholder="подх." value="${ex.sets || ''}" id="ew-s${i}" style="text-align:center">
 <input class="form-field" type="text" placeholder="повт. или время" value="${ex.reps || ''}" id="ew-r${i}" style="text-align:center">
-<input class="form-field" type="number" placeholder="кг" value="${ex.weight || ''}" id="ew-w${i}" style="text-align:center">
+<input class="form-field" type="text" inputmode="decimal" placeholder="кг" value="${ex.weight || ''}" id="ew-w${i}" style="text-align:center">
 </div>
 </div>`).join('');
 openModal(`
@@ -744,7 +758,7 @@ openModal(`
 ${exHtml}
 <div class="form-group">
 <label class="form-lbl">Длительность</label>
-<input class="form-field" type="number" id="ew-dur" placeholder="60 мин" value="${w.duration || ''}">
+<input class="form-field" type="text" inputmode="decimal" id="ew-dur" placeholder="60 мин" value="${w.duration || ''}">
 </div>
 <div class="form-group">
 <label class="form-lbl">Заметка</label>
@@ -828,15 +842,33 @@ area.innerHTML = `
 </div>
 </div>`;
 }
-// ===== Тренировка: чек-лист упражнений =====
+// ===== Тренировка: шпаргалка + чек-лист + отчёт =====
 let wkCounter = 0;
+const WK_GROUPS = [
+  ['Кор', /пресс|скруч|планк|кор\b/i],
+  ['Плечи', /плеч|отведение гантел|махи|жим гантел.*сидя|арнольд|дельт/i],
+  ['Грудь', /груд|жим лёж|жим леж|отжим|бабочк/i],
+  ['Спина', /тяга|подтягив|гиперэкстенз|парашют|спин|пояс/i],
+  ['Ноги и ягодицы', /ног|присед|выпад|ягод|мост|разведен|сведен|икр|румынск|становая/i],
+];
+function wkGroup(name) {
+  const n = String(name || '');
+  // «Подтягивания парашютиста» и «Гиперэкстензия» — спина, «жим ногами» — ноги: порядок групп важен
+  if (/жим ногами|жим для ног/i.test(n)) return 'Ноги и ягодицы';
+  for (const [g, re] of WK_GROUPS) if (re.test(n)) return g;
+  return 'Другое';
+}
+function wkNum(x) { const n = parseFloat(String(x == null ? '' : x).replace(',', '.')); return isNaN(n) ? 0 : n; }
+function wkFmt(n) { return String(Math.round(n * 10) / 10).replace('.', ','); }
 function wkEsc(s) { return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
-// Последние значения по каждому упражнению (история идёт от новых к старым)
-function wkLastMap() {
+// Для каждого упражнения: последняя и предпоследняя запись (история идёт от новых к старым)
+function wkHistoryMap() {
   const map = {};
   (window._workoutsCache || []).forEach(w => (w.exercises || []).forEach(ex => {
     const k = (ex.name || '').trim().toLowerCase();
-    if (k && !map[k]) map[k] = ex;
+    if (!k) return;
+    if (!map[k]) map[k] = { last: ex, prev: null };
+    else if (!map[k].prev) map[k].prev = ex;
   }));
   return map;
 }
@@ -852,103 +884,123 @@ function wkTemplateExercises(t) {
   }
   return t.exercises || [];
 }
-function wkRow(name, sets, reps, weight, checked, alt) {
+function wkTrend(h) {
+  if (!h || !h.prev) return '';
+  const dw = wkNum(h.last.weight) - wkNum(h.prev.weight);
+  const dr = wkNum(h.last.reps) - wkNum(h.prev.reps);
+  if (dw > 0) return `↑ вес: было ${wkFmt(wkNum(h.prev.weight))} кг`;
+  if (dw < 0) return `↓ вес: было ${wkFmt(wkNum(h.prev.weight))} кг`;
+  if (dr > 0) return `↑ повторы: было ${h.prev.reps}`;
+  if (dr < 0) return `↓ повторы: было ${h.prev.reps}`;
+  return '';
+}
+function wkRow(name, sets, reps, weight, checked, alt, hist) {
   const i = wkCounter++;
+  const trend = wkTrend(hist);
   return `<div class="wk-row ${checked ? '' : 'wk-off'}" id="wk-row-${i}">
     <div class="wk-head">
       <label class="wk-check"><input type="checkbox" id="wk-on-${i}" ${checked ? 'checked' : ''} onchange="wkToggle(${i})"><span class="wk-box"></span></label>
-      <span class="wk-name" id="wk-label-${i}" onclick="document.getElementById('wk-on-${i}').click()">${wkEsc(name)}</span>
+      <span class="wk-name" id="wk-label-${i}" onclick="document.getElementById('wk-on-${i}').click()">${wkEsc(name)}${trend ? `<span class="wk-trend">${wkEsc(trend)}</span>` : ''}</span>
       ${alt ? `<button type="button" class="wk-swap" data-orig="${wkEsc(name)}" data-alt="${wkEsc(alt)}" onclick="wkSwap(${i},this)">⇄</button>` : ''}
     </div>
     <input type="hidden" id="wk-name-${i}" value="${wkEsc(name)}">
     <div class="form-3col wk-inputs">
-      <input class="form-field" type="number" inputmode="decimal" placeholder="подх." value="${wkEsc(sets)}" id="wk-s-${i}" style="text-align:center">
-      <input class="form-field" type="text" placeholder="повт." value="${wkEsc(reps)}" id="wk-r-${i}" style="text-align:center">
+      <input class="form-field" type="text" inputmode="decimal" placeholder="подх." value="${wkEsc(sets)}" id="wk-s-${i}" style="text-align:center">
+      <input class="form-field" type="text" inputmode="decimal" placeholder="повт." value="${wkEsc(reps)}" id="wk-r-${i}" style="text-align:center">
       <input class="form-field" type="text" inputmode="decimal" placeholder="кг" value="${wkEsc(weight)}" id="wk-w-${i}" style="text-align:center">
     </div>
   </div>`;
 }
 function wkToggle(i) {
-  document.getElementById('wk-row-' + i).classList.toggle('wk-off', !document.getElementById('wk-on-' + i).checked);
+  const row = document.getElementById('wk-row-' + i);
+  const on = document.getElementById('wk-on-' + i).checked;
+  row.classList.toggle('wk-off', !on);
+  // отмеченные уезжают наверх, снятые — вниз
+  document.getElementById(on ? 'wk-list-on' : 'wk-list-off').appendChild(row);
   wkUpdateCount();
 }
 function wkUpdateCount() {
-  const n = document.querySelectorAll('#wk-list input[type=checkbox]:checked').length;
+  const n = document.querySelectorAll('#wk-list-on input[type=checkbox]:checked').length;
   const el = document.getElementById('wk-count');
-  if (el) el.textContent = 'Выбрано: ' + n;
+  if (el) el.textContent = 'Делаю: ' + n;
+  const offBox = document.getElementById('wk-off-box');
+  if (offBox) offBox.style.display = document.querySelector('#wk-list-off .wk-row') ? '' : 'none';
 }
 function wkSwap(i, btn) {
   const hidden = document.getElementById('wk-name-' + i);
   const isAlt = hidden.value === btn.dataset.alt;
   const next = isAlt ? btn.dataset.orig : btn.dataset.alt;
   hidden.value = next;
-  document.getElementById('wk-label-' + i).textContent = next;
+  const label = document.getElementById('wk-label-' + i);
+  const trend = label.querySelector('.wk-trend'); if (trend) trend.remove();
+  label.firstChild.textContent = next;
   btn.style.background = isAlt ? 'none' : 'var(--cream2)';
 }
 function wkAddFromInput() {
   const inp = document.getElementById('wk-new');
   const name = (inp.value || '').trim();
   if (!name) return;
-  const last = wkLastMap()[name.toLowerCase()] || {};
-  document.getElementById('wk-list').insertAdjacentHTML('beforeend', wkRow(name, last.sets || '', last.reps || '', last.weight || '', true));
+  const h = wkHistoryMap()[name.toLowerCase()];
+  const l = h ? h.last : {};
+  document.getElementById('wk-list-on').insertAdjacentHTML('beforeend', wkRow(name, l.sets || '3', l.reps || '', l.weight || '', true, null, h));
   inp.value = '';
   wkUpdateCount();
 }
 async function startWorkout(enc) {
   const t = JSON.parse(decodeURIComponent(enc));
   wkCounter = 0;
-  const lastMap = wkLastMap();
+  const hist = wkHistoryMap();
   const tplEx = wkTemplateExercises(t);
   const tplByKey = {};
   tplEx.forEach(ex => { tplByKey[(ex.name || '').trim().toLowerCase()] = ex; });
 
-  // Последняя тренировка этого типа: из истории, иначе спросим у сервера
   let lastWorkout = (window._workoutsCache || []).find(w => (w.type || '').trim().toLowerCase() === t.name.trim().toLowerCase() && (w.exercises || []).length);
   if (!lastWorkout) {
     try { const r = await call({ action: 'last_workout_by_type', type: t.name }); if (r && r.exercises && r.exercises.length) lastWorkout = r; } catch(e) {}
   }
+  window._wkPrev = lastWorkout || null;
 
-  let rows = '';
+  let rowsOn = '', rowsOff = '';
   const used = new Set();
+  const addRow = (ex, checked, fallback) => {
+    const k = (ex.name || '').trim().toLowerCase(); if (!k || used.has(k)) return; used.add(k);
+    const h = hist[k]; const l = h ? h.last : {};
+    const tp = tplByKey[k];
+    const row = wkRow(ex.name,
+      l.sets || ex.sets || (fallback && fallback.defaultSets) || '3',
+      l.reps || ex.reps || (fallback && fallback.defaultReps) || '',
+      l.weight || ex.weight || (fallback && fallback.defaultWeight) || '',
+      checked, (tp && tp.alt) || ex.alt, h);
+    if (checked) rowsOn += row; else rowsOff += row;
+  };
   if (lastWorkout) {
-    // сначала то, что делала в прошлый раз (отмечено), потом остальное из шаблона (не отмечено)
-    lastWorkout.exercises.forEach(ex => {
-      const k = (ex.name || '').trim().toLowerCase(); if (!k || used.has(k)) return; used.add(k);
-      const tp = tplByKey[k];
-      rows += wkRow(ex.name, ex.sets || '', ex.reps || '', ex.weight || '', true, tp && tp.alt);
-    });
-    tplEx.forEach(ex => {
-      const k = (ex.name || '').trim().toLowerCase(); if (used.has(k)) return; used.add(k);
-      const l = lastMap[k] || {};
-      rows += wkRow(ex.name, l.sets || ex.defaultSets || '', l.reps || ex.defaultReps || '', l.weight || ex.defaultWeight || '', false, ex.alt);
-    });
+    lastWorkout.exercises.forEach(ex => addRow(ex, true, tplByKey[(ex.name || '').trim().toLowerCase()]));
+    tplEx.forEach(ex => addRow({ name: ex.name, alt: ex.alt }, false, ex));
+    // что делала раньше в других тренировках, но не в прошлую
+    Object.values(hist).forEach(h => addRow(h.last, false, null));
   } else {
-    tplEx.forEach(ex => {
-      const k = (ex.name || '').trim().toLowerCase();
-      const l = lastMap[k] || {};
-      rows += wkRow(ex.name, l.sets || ex.defaultSets || '', l.reps || ex.defaultReps || '', l.weight || ex.defaultWeight || '', true, ex.alt);
-    });
+    tplEx.forEach(ex => addRow({ name: ex.name, alt: ex.alt }, true, ex));
   }
-  // подсказки для «своего» упражнения: шаблон + вся история
   const lib = new Set();
   tplEx.forEach(ex => { if (ex.name) lib.add(ex.name); if (ex.alt) lib.add(ex.alt); });
-  Object.values(lastMap).forEach(ex => { if (ex.name) lib.add(ex.name); });
+  Object.values(hist).forEach(h => { if (h.last.name) lib.add(h.last.name); });
   const options = [...lib].map(n => `<option value="${wkEsc(n)}">`).join('');
 
   openModal(`
     <div class="modal-title">${wkEsc(t.name)}</div>
-    <div style="font-size:12px;color:var(--ink3);margin-bottom:12px">${lastWorkout ? 'Взяла упражнения и значения с прошлого раза. ' : ''}Отмечай то, что делаешь — список можно менять прямо во время тренировки.</div>
-    <div id="wk-list">${rows}</div>
+    <div style="font-size:12px;color:var(--ink3);margin-bottom:6px">${lastWorkout ? 'Подставила, как было в прошлый раз' + (lastWorkout.date ? ' (' + wkEsc(lastWorkout.date) + ')' : '') + '. ' : ''}Поправь цифры, если сегодня по-другому.</div>
+    <div class="wk-sec">Делаю</div>
+    <div id="wk-list-on">${rowsOn}</div>
+    <div id="wk-off-box">
+      <div class="wk-sec">Не делала в прошлый раз — тапни, чтобы добавить</div>
+      <div id="wk-list-off">${rowsOff}</div>
+    </div>
     <div class="wk-add">
-      <input class="form-field" id="wk-new" list="wk-lib" type="text" placeholder="Добавить упражнение…" onkeydown="if(event.key==='Enter'){event.preventDefault();wkAddFromInput();}">
+      <input class="form-field" id="wk-new" list="wk-lib" type="text" placeholder="Новое упражнение…" onkeydown="if(event.key==='Enter'){event.preventDefault();wkAddFromInput();}">
       <datalist id="wk-lib">${options}</datalist>
       <button type="button" class="wk-plus" onclick="wkAddFromInput()">+</button>
     </div>
     <div class="form-group" style="margin-top:14px">
-      <label class="form-lbl">Длительность (мин)</label>
-      <input class="form-field" type="number" id="wdur" placeholder="60">
-    </div>
-    <div class="form-group">
       <label class="form-lbl">Заметка</label>
       <input class="form-field" type="text" id="wnote" placeholder="Как прошло?">
     </div>
@@ -966,15 +1018,62 @@ async function saveWorkout(name) {
   for (let i = 0; i < wkCounter; i++) {
     const on = document.getElementById('wk-on-' + i);
     if (!on || !on.checked) continue;
-    exercises.push({ name: v('wk-name-' + i), sets: v('wk-s-' + i), reps: v('wk-r-' + i), weight: v('wk-w-' + i).replace(',', '.') });
+    exercises.push({ name: v('wk-name-' + i), sets: v('wk-s-' + i), reps: v('wk-r-' + i), weight: v('wk-w-' + i) });
   }
   if (!exercises.length) { showToast('Отметь хотя бы одно упражнение'); return; }
   btn.classList.add('btn-saving'); btn.textContent = 'Сохраняю…';
-  const r = await call({ action:'add_workout', type:name, duration:v('wdur'), exercises:JSON.stringify(exercises), note:v('wnote') });
-  closeModal();
-  if (r && r.error) { showToast('Ошибка: ' + r.error); return; }
-  showToast('✓ Тренировка записана');
+  const hist = wkHistoryMap();               // значения «до» этой тренировки
+  const prevWorkout = window._wkPrev;
+  const r = await call({ action:'add_workout', type:name, duration:'', exercises:JSON.stringify(exercises), note:v('wnote') });
+  if (r && r.error) { closeModal(); showToast('Ошибка: ' + r.error); return; }
   loaded.delete('workouts'); loadWorkouts();
+  showWorkoutReport(exercises, hist, prevWorkout);
+}
+function wkTonnage(list) {
+  const by = {};
+  (list || []).forEach(ex => {
+    const g = wkGroup(ex.name);
+    const vol = wkNum(ex.sets) * wkNum(ex.reps) * wkNum(ex.weight);
+    const reps = wkNum(ex.sets) * wkNum(ex.reps);
+    by[g] = by[g] || { vol: 0, reps: 0 };
+    by[g].vol += vol; by[g].reps += reps;
+  });
+  return by;
+}
+function showWorkoutReport(exercises, hist, prevWorkout) {
+  let up = 0, same = 0, down = 0, fresh = 0;
+  const changes = [];
+  exercises.forEach(ex => {
+    const h = hist[(ex.name || '').trim().toLowerCase()];
+    if (!h) { fresh++; return; }
+    const w0 = wkNum(h.last.weight), w1 = wkNum(ex.weight), r0 = wkNum(h.last.reps), r1 = wkNum(ex.reps);
+    if (w1 > w0) { up++; changes.push(`↑ ${ex.name}: ${wkFmt(w0)} → ${wkFmt(w1)} кг`); }
+    else if (w1 < w0) { down++; changes.push(`↓ ${ex.name}: ${wkFmt(w0)} → ${wkFmt(w1)} кг`); }
+    else if (r1 > r0) { up++; changes.push(`↑ ${ex.name}: ${r0} → ${r1} повт.`); }
+    else if (r1 < r0) { down++; changes.push(`↓ ${ex.name}: ${r0} → ${r1} повт.`); }
+    else same++;
+  });
+  const cur = wkTonnage(exercises), prev = wkTonnage(prevWorkout ? prevWorkout.exercises : []);
+  const groupRows = Object.keys(cur).map(g => {
+    const c = cur[g], p = prev[g];
+    const val = c.vol > 0 ? c.vol : c.reps; const pv = p ? (c.vol > 0 ? p.vol : p.reps) : 0;
+    const unit = c.vol > 0 ? 'кг' : 'повт.';
+    let d = '';
+    if (pv > 0) { const pct = Math.round((val - pv) / pv * 100); d = pct === 0 ? 'без изменений' : (pct > 0 ? '+' : '') + pct + '%'; }
+    else d = 'новая группа';
+    return { g, val: Math.round(val), unit, d, pct: pv > 0 ? (val - pv) / pv : 0 };
+  }).sort((a, b) => b.val - a.val);
+  const maxV = Math.max(1, ...groupRows.map(r => r.val));
+  const summary = [];
+  if (up) summary.push(`выросло: ${up}`); if (same) summary.push(`без изменений: ${same}`);
+  if (down) summary.push(`ниже, чем раньше: ${down}`); if (fresh) summary.push(`новых: ${fresh}`);
+  openModal(`
+    <div class="modal-title">Тренировка записана ✓</div>
+    <div style="font-size:13px;color:var(--ink3);margin-bottom:12px">${summary.join(' · ')}</div>
+    ${changes.length ? `<div class="wk-sec">Что изменилось</div>${changes.map(c => `<div class="ex-row"><div class="ex-name">${wkEsc(c)}</div></div>`).join('')}` : '<div style="font-size:14px;color:var(--ink)">Всё как в прошлый раз — стабильность тоже результат.</div>'}
+    <div class="wk-sec" style="margin-top:16px">Нагрузка по группам мышц</div>
+    ${groupRows.map(r => `<div class="wk-bar"><div class="wk-bar-top"><span>${wkEsc(r.g)}</span><span style="color:var(--ink3)">${r.d}</span></div><div class="wk-bar-track"><div class="wk-bar-fill" style="width:${Math.max(4, Math.round(r.val / maxV * 100))}%"></div></div></div>`).join('')}
+    <div class="modal-footer"><button class="modal-btn modal-btn-primary" onclick="closeModal()">Готово</button></div>`);
 }
 let listsCache = {};
 async function loadLists() {
@@ -1276,7 +1375,7 @@ function openMoodModal() {
 openModal(`
 <div class="modal-title">Как ты сейчас?</div>
 <div class="form-group" style="text-align:center">
-<input class="form-field" id="ms" type="number" min="1" max="10" placeholder="7"
+<input class="form-field" id="ms" type="text" inputmode="decimal" min="1" max="10" placeholder="7"
 style="font-size:36px;letter-spacing:8px;text-align:center;padding:18px">
 </div>
 <div class="form-group">
@@ -1313,18 +1412,18 @@ function openDailyHealthModal() {
 const last = (() => { try { return JSON.parse(localStorage.getItem('lastDailyHealth') || '{}'); } catch { return {}; } })();
 openModal(`
 <div class="modal-title">Данные за сегодня</div>
-<div class="form-group"><label class="form-lbl">Вес (кг)</label><input class="form-field" id="dh-weight" type="number" step="0.1" placeholder="67.2" value="${last.weight || ''}"></div>
+<div class="form-group"><label class="form-lbl">Вес (кг)</label><input class="form-field" id="dh-weight" type="text" inputmode="decimal" step="0.1" placeholder="67.2" value="${last.weight || ''}"></div>
 <div class="form-2col">
-<div class="form-group"><label class="form-lbl">% жира</label><input class="form-field" id="dh-fat" type="number" step="0.1" placeholder="36.5" value="${last.fat || ''}"></div>
-<div class="form-group"><label class="form-lbl">Мышцы (кг)</label><input class="form-field" id="dh-muscle" type="number" step="0.1" placeholder="22.4" value="${last.muscle || ''}"></div>
+<div class="form-group"><label class="form-lbl">% жира</label><input class="form-field" id="dh-fat" type="text" inputmode="decimal" step="0.1" placeholder="36.5" value="${last.fat || ''}"></div>
+<div class="form-group"><label class="form-lbl">Мышцы (кг)</label><input class="form-field" id="dh-muscle" type="text" inputmode="decimal" step="0.1" placeholder="22.4" value="${last.muscle || ''}"></div>
 </div>
 <div class="form-2col">
-<div class="form-group"><label class="form-lbl">% воды</label><input class="form-field" id="dh-water" type="number" step="0.1" placeholder="43.1" value="${last.water || ''}"></div>
-<div class="form-group"><label class="form-lbl">Энергия (1–7)</label><input class="form-field" id="dh-energy" type="number" placeholder="4" value="${last.energy || ''}"></div>
+<div class="form-group"><label class="form-lbl">% воды</label><input class="form-field" id="dh-water" type="text" inputmode="decimal" step="0.1" placeholder="43.1" value="${last.water || ''}"></div>
+<div class="form-group"><label class="form-lbl">Энергия (1–7)</label><input class="form-field" id="dh-energy" type="text" inputmode="decimal" placeholder="4" value="${last.energy || ''}"></div>
 </div>
 <div class="form-group">
 <label class="form-lbl">Шаги (за вчера)</label>
-<input class="form-field" id="dh-steps" type="number" placeholder="7500">
+<input class="form-field" id="dh-steps" type="text" inputmode="decimal" placeholder="7500">
 </div>
 <div class="modal-footer">
 <button class="modal-btn modal-btn-cancel" onclick="closeModal()">Отмена</button>
@@ -1352,17 +1451,17 @@ const last = (() => { try { return JSON.parse(localStorage.getItem('lastWeeklyHe
 openModal(`
 <div class="modal-title">Данные за неделю</div>
 <div class="form-2col">
-<div class="form-group"><label class="form-lbl">Зарядка (раз)</label><input class="form-field" id="wh-workoutDays" type="number" placeholder="5" value="${last.workoutDays || ''}"></div>
-<div class="form-group"><label class="form-lbl">Тренировки (раз)</label><input class="form-field" id="wh-trainings" type="number" placeholder="2" value="${last.trainings || ''}"></div>
+<div class="form-group"><label class="form-lbl">Зарядка (раз)</label><input class="form-field" id="wh-workoutDays" type="text" inputmode="decimal" placeholder="5" value="${last.workoutDays || ''}"></div>
+<div class="form-group"><label class="form-lbl">Тренировки (раз)</label><input class="form-field" id="wh-trainings" type="text" inputmode="decimal" placeholder="2" value="${last.trainings || ''}"></div>
 </div>
 <div class="form-2col">
-<div class="form-group"><label class="form-lbl">Длительность (мин)</label><input class="form-field" id="wh-duration" type="number" placeholder="60" value="${last.duration || ''}"></div>
-<div class="form-group"><label class="form-lbl">Пульс</label><input class="form-field" id="wh-pulse" type="number" placeholder="120" value="${last.pulse || ''}"></div>
+<div class="form-group"><label class="form-lbl">Длительность (мин)</label><input class="form-field" id="wh-duration" type="text" inputmode="decimal" placeholder="60" value="${last.duration || ''}"></div>
+<div class="form-group"><label class="form-lbl">Пульс</label><input class="form-field" id="wh-pulse" type="text" inputmode="decimal" placeholder="120" value="${last.pulse || ''}"></div>
 </div>
 <div class="form-3col">
-<div class="form-group"><label class="form-lbl">Глуб. сон</label><input class="form-field" id="wh-deepSleep" type="number" placeholder="140" value="${last.deepSleep || ''}"></div>
-<div class="form-group"><label class="form-lbl">Лёгкий сон</label><input class="form-field" id="wh-lightSleep" type="number" placeholder="210" value="${last.lightSleep || ''}"></div>
-<div class="form-group"><label class="form-lbl">Быстрый сон</label><input class="form-field" id="wh-remSleep" type="number" placeholder="130" value="${last.remSleep || ''}"></div>
+<div class="form-group"><label class="form-lbl">Глуб. сон</label><input class="form-field" id="wh-deepSleep" type="text" inputmode="decimal" placeholder="140" value="${last.deepSleep || ''}"></div>
+<div class="form-group"><label class="form-lbl">Лёгкий сон</label><input class="form-field" id="wh-lightSleep" type="text" inputmode="decimal" placeholder="210" value="${last.lightSleep || ''}"></div>
+<div class="form-group"><label class="form-lbl">Быстрый сон</label><input class="form-field" id="wh-remSleep" type="text" inputmode="decimal" placeholder="130" value="${last.remSleep || ''}"></div>
 </div>
 <div class="form-group"><label class="form-lbl">БАДы</label><input class="form-field" id="wh-bads" type="text" placeholder="Д3 + креатин" value="${last.bads || ''}"></div>
 <div class="form-group"><label class="form-lbl">МЦ</label><input class="form-field" id="wh-cycle" type="text" placeholder="М (если было)"></div>
@@ -1397,7 +1496,7 @@ document.getElementById('overlay').classList.remove('gone');
 }
 function closeModal() { document.getElementById('overlay').classList.add('gone'); }
 function overlayClick(e) { if (e.target === document.getElementById('overlay')) closeModal(); }
-function v(id) { return (document.getElementById(id)?.value || '').trim(); }
+function v(id) { const el = document.getElementById(id); let x = (el?.value || '').trim(); if (el && el.getAttribute('inputmode') === 'decimal') x = x.replace(',', '.'); return x; }
 function esc(s) { return s.replace(/'/g,"&#39;"); }
 function r1(v) {
 if (v === '' || v === null || v === undefined) return null;
