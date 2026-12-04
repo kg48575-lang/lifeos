@@ -858,6 +858,7 @@ function wkGroup(name) {
   for (const [g, re] of WK_GROUPS) if (re.test(n)) return g;
   return 'Другое';
 }
+function wkToday() { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0'); }
 function wkNum(x) { const n = parseFloat(String(x == null ? '' : x).replace(',', '.')); return isNaN(n) ? 0 : n; }
 function wkFmt(n) { return String(Math.round(n * 10) / 10).replace('.', ','); }
 function wkEsc(s) { return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
@@ -907,7 +908,7 @@ function wkRow(name, sets, reps, weight, checked, alt, hist) {
     <div class="form-3col wk-inputs">
       <input class="form-field" type="text" inputmode="decimal" placeholder="подх." value="${wkEsc(sets)}" id="wk-s-${i}" style="text-align:center">
       <input class="form-field" type="text" inputmode="decimal" placeholder="повт." value="${wkEsc(reps)}" id="wk-r-${i}" style="text-align:center">
-      <input class="form-field" type="text" inputmode="decimal" placeholder="кг" value="${wkEsc(weight)}" id="wk-w-${i}" style="text-align:center">
+      <input class="form-field" type="text" inputmode="decimal" placeholder="кг" value="${wkEsc(String(weight).replace('.', ','))}" id="wk-w-${i}" style="text-align:center">
     </div>
   </div>`;
 }
@@ -1001,6 +1002,10 @@ async function startWorkout(enc) {
       <button type="button" class="wk-plus" onclick="wkAddFromInput()">+</button>
     </div>
     <div class="form-group" style="margin-top:14px">
+      <label class="form-lbl">Дата тренировки</label>
+      <input class="form-field" type="date" id="wdate" value="${wkToday()}" max="${wkToday()}">
+    </div>
+    <div class="form-group">
       <label class="form-lbl">Заметка</label>
       <input class="form-field" type="text" id="wnote" placeholder="Как прошло?">
     </div>
@@ -1024,7 +1029,7 @@ async function saveWorkout(name) {
   btn.classList.add('btn-saving'); btn.textContent = 'Сохраняю…';
   const hist = wkHistoryMap();               // значения «до» этой тренировки
   const prevWorkout = window._wkPrev;
-  const r = await call({ action:'add_workout', type:name, duration:'', exercises:JSON.stringify(exercises), note:v('wnote') });
+  const r = await call({ action:'add_workout', type:name, date:v('wdate') || wkToday(), duration:'', exercises:JSON.stringify(exercises), note:v('wnote') });
   if (r && r.error) { closeModal(); showToast('Ошибка: ' + r.error); return; }
   loaded.delete('workouts'); loadWorkouts();
   showWorkoutReport(exercises, hist, prevWorkout);
