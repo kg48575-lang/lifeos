@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -13,7 +13,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,400;1,500&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=4">
+<link rel="stylesheet" href="styles.css?v=5">
 <link rel="preload" as="image" href="moss_fog_real.jpg">
 </head>
 <body>
@@ -24,7 +24,7 @@
 <div class="auth-divider"></div>
 <div class="auth-body">Нажми кнопку — Ива пришлёт код в Telegram</div>
 <button class="btn btn-ghost" id="req-btn" onclick="requestCode()">Получить код</button>
-<input class="field code-field" id="code-inp" type="number"
+<input class="field code-field" id="code-inp" type="text" inputmode="decimal"
 placeholder="000000" maxlength="6" style="display:none"
 oninput="if(this.value.length===6) verifyCode()">
 <div class="auth-err" id="auth-err">Неверный или истёкший код</div>
@@ -152,6 +152,6 @@ oninput="autoH(this)" onkeydown="chatKey(event)"></textarea>
 </div>
 </div>
 <div id="toast"></div>
-<script src="app.js?v=4"></script>
+<script src="app.js?v=5"></script>
 </body>
 </html>
