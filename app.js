@@ -845,7 +845,8 @@ area.innerHTML = `
 // ===== Тренировка: шпаргалка + чек-лист + отчёт =====
 let wkCounter = 0;
 const WK_GROUPS = [
-  ['Кор', /пресс|скруч|планк|кор\b/i],
+  ['Кор', /пресс|скруч|планк|мертв|мёртв|жук|птица.?собак|летающ\S* собак/i],
+  ['Спина', /\bytw\b|\bywt\b|лопатк/i],
   ['Плечи', /плеч|отведение гантел|махи|жим гантел.*сидя|арнольд|дельт/i],
   ['Грудь', /груд|жим лёж|жим леж|отжим|бабочк/i],
   ['Спина', /тяга|подтягив|гиперэкстенз|парашют|спин|пояс/i],
@@ -853,8 +854,7 @@ const WK_GROUPS = [
 ];
 function wkGroup(name) {
   const n = String(name || '');
-  // «Подтягивания парашютиста» и «Гиперэкстензия» — спина, «жим ногами» — ноги: порядок групп важен
-  if (/жим ногами|жим для ног/i.test(n)) return 'Ноги и ягодицы';
+  if (/жим ногами|жим для ног|монструоз|monster/i.test(n)) return 'Ноги и ягодицы';
   for (const [g, re] of WK_GROUPS) if (re.test(n)) return g;
   return 'Другое';
 }
@@ -912,6 +912,10 @@ function wkRow(name, sets, reps, weight, checked, alt, hist) {
     </div>
   </div>`;
 }
+function wkFold() {
+  document.getElementById('wk-off-box').classList.toggle('open');
+  document.getElementById('wk-fold').classList.toggle('open');
+}
 function wkToggle(i) {
   const row = document.getElementById('wk-row-' + i);
   const on = document.getElementById('wk-on-' + i).checked;
@@ -925,7 +929,9 @@ function wkUpdateCount() {
   const el = document.getElementById('wk-count');
   if (el) el.textContent = 'Делаю: ' + n;
   const offBox = document.getElementById('wk-off-box');
-  if (offBox) offBox.style.display = document.querySelector('#wk-list-off .wk-row') ? '' : 'none';
+  const offN = document.querySelectorAll('#wk-list-off .wk-row').length;
+  if (offBox) offBox.style.display = offN ? '' : 'none';
+  const nEl = document.getElementById('wk-off-n'); if (nEl) nEl.textContent = '(' + offN + ')';
 }
 function wkSwap(i, btn) {
   const hidden = document.getElementById('wk-name-' + i);
@@ -993,7 +999,7 @@ async function startWorkout(enc) {
     <div class="wk-sec">Делаю</div>
     <div id="wk-list-on">${rowsOn}</div>
     <div id="wk-off-box">
-      <div class="wk-sec">Не делала в прошлый раз — тапни, чтобы добавить</div>
+      <button type="button" class="wk-fold" id="wk-fold" onclick="wkFold()"><span class="wk-sec">Не делала в прошлый раз <span id="wk-off-n"></span></span><span class="wk-fold-arrow">▾</span></button>
       <div id="wk-list-off">${rowsOff}</div>
     </div>
     <div class="wk-add">
