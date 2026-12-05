@@ -617,3 +617,15 @@ font-size: 24px;
 .wk-bar-fill { height: 100%; background: var(--sage); border-radius: 4px; }
 /* 16px: iOS не приближает экран при вводе */
 .form-field, .chat-field, select.form-field { font-size: 16px !important; }
+/* без горизонтального «болтания» */
+html, body { overflow-x: hidden; max-width: 100%; overscroll-behavior-x: none; }
+.modal { overflow-x: hidden; overscroll-behavior: contain; touch-action: pan-y; box-sizing: border-box; }
+.modal * { max-width: 100%; box-sizing: border-box; }
+.form-field { min-width: 0; }
+input[type=date].form-field { -webkit-appearance: none; appearance: none; display: block; width: 100%; min-height: 46px; }
+.wk-fold { display: flex; justify-content: space-between; align-items: center; width: 100%; background: none; border: 0; padding: 14px 0 4px; font-family: var(--font); cursor: pointer; text-align: left; }
+.wk-fold .wk-sec { margin: 0; }
+.wk-fold-arrow { color: var(--ink3); font-size: 14px; transition: transform .2s; }
+.wk-fold.open .wk-fold-arrow { transform: rotate(180deg); }
+#wk-list-off { display: none; }
+#wk-off-box.open #wk-list-off { display: block; }
