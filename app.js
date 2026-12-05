@@ -114,6 +114,14 @@ async function call(params) {
   try {
     const r = await fetch(url, { cache: 'no-store' });
     const data = await r.json();
+    if (data && data.error === 'Unauthorized' && TOKEN) {
+      // сессия истекла: сбрасываем вход и показываем экран ввода кода
+      TOKEN = '';
+      try { localStorage.removeItem('los_token'); } catch(e) {}
+      try { window.Telegram?.WebApp?.CloudStorage?.removeItem('los_token', function(){}); } catch(e) {}
+      setTimeout(() => location.reload(), 150);
+      return data;
+    }
     if (!r.ok) return { error: data?.error || `HTTP ${r.status}` };
     return data;
   } catch (e) {
