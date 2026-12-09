@@ -629,3 +629,29 @@ input[type=date].form-field { -webkit-appearance: none; appearance: none; displa
 .wk-fold.open .wk-fold-arrow { transform: rotate(180deg); }
 #wk-list-off { display: none; }
 #wk-off-box.open #wk-list-off { display: block; }
+
+/* ===== Календарь ===== */
+.cal-head { display:flex; align-items:center; justify-content:space-between; padding:4px 16px 10px; }
+.cal-month { font-family: var(--font-display); font-size:20px; color: var(--ink); }
+.cal-nav { width:40px; height:40px; border-radius:50%; border:1px solid var(--border2); background:var(--cream); color:var(--ink2); font-size:22px; cursor:pointer; }
+.cal-grid { display:grid; grid-template-columns:repeat(7,1fr); gap:4px; padding:0 12px; }
+.cal-dow { text-align:center; font-size:11px; color:var(--ink2); padding:4px 0; }
+.cal-cell { aspect-ratio:1/1.05; border:none; border-radius:12px; background:transparent; display:flex; flex-direction:column; align-items:center; justify-content:flex-start; padding-top:6px; gap:3px; font-family:var(--font); color:var(--ink); cursor:pointer; min-width:0; }
+.cal-cell.empty { cursor:default; }
+.cal-num { font-size:15px; }
+.cal-cell.today .cal-num { font-weight:600; color:var(--berry); }
+.cal-cell.sel { background:var(--cream); box-shadow: inset 0 0 0 1px var(--border2); }
+.cal-dots { display:flex; gap:3px; height:6px; }
+.cal-dot { width:6px; height:6px; border-radius:50%; display:block; background:#9a8f80; }
+.cal-dot.workout, .cal-ev.workout { --c:#587A52; } .cal-dot.workout { background:#587A52; }
+.cal-dot.social, .cal-ev.social { --c:#8E6BB0; } .cal-dot.social { background:#8E6BB0; }
+.cal-dot.care, .cal-ev.care { --c:#C9788C; } .cal-dot.care { background:#C9788C; }
+.cal-dot.health, .cal-ev.health { --c:#5D778A; } .cal-dot.health { background:#5D778A; }
+.cal-dot.work, .cal-ev.work { --c:#B5AEA2; } .cal-dot.work { background:#B5AEA2; }
+.cal-ev.other { --c:#9a8f80; }
+.cal-today-link { padding:10px 16px 0; text-align:center; }
+.cal-day { padding:14px 16px 24px; }
+.cal-day-title { font-size:13px; letter-spacing:.04em; color:var(--ink2); margin-bottom:10px; text-transform:lowercase; }
+.cal-ev { display:flex; gap:12px; align-items:baseline; padding:11px 12px; margin-bottom:8px; border-radius:12px; background:var(--cream); border-left:3px solid var(--c, #9a8f80); }
+.cal-ev-time { font-size:13px; color:var(--ink2); min-width:84px; white-space:nowrap; }
+.cal-ev-title { font-size:15px; color:var(--ink); }
