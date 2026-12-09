@@ -13,7 +13,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,400;1,500&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=8">
+<link rel="stylesheet" href="styles.css?v=9">
 <link rel="preload" as="image" href="moss_fog_real.jpg">
 </head>
 <body>
@@ -103,27 +103,12 @@ oninput="if(this.value.length===6) verifyCode()">
 <div id="lt-watch" style="display:none"></div>
 <div id="lt-gifts" style="display:none"></div>
 </div>
-<button class="margo-fab" onclick="openMargoPanel()">
-<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="3"/><path d="M12 2v2M12 20v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M2 12h2M20 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
-</button>
-<div class="margo-backdrop" id="margo-backdrop" onclick="closeMargoPanel()"></div>
-<div class="margo-panel" id="margo-panel">
-<div class="margo-panel-head">
-<span class="page-label" style="margin:0">ассистент</span>
-<button class="margo-close" onclick="closeMargoPanel()">✕</button>
+<div class="screen" id="s-cal">
+<div class="page-top">
+<div class="page-label">расписание</div>
+<div class="page-title">Календарь</div>
 </div>
-<div class="qa-grid" id="qa-grid"></div>
-<div class="chat-area" id="chat-area"></div>
-<div class="chat-input-bar">
-<textarea class="chat-field" id="chat-inp" rows="1"
-placeholder="Запиши, спроси, надиктуй…"
-oninput="autoH(this)" onkeydown="chatKey(event)"></textarea>
-<button class="send-btn" onclick="chatSend()">
-<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18">
-<path d="M12 19V5M5 12l7-7 7 7"/>
-</svg>
-</button>
-</div>
+<div id="cal-flow"></div>
 </div>
 </div>
 <nav class="tabbar">
@@ -139,6 +124,10 @@ oninput="autoH(this)" onkeydown="chatKey(event)"></textarea>
 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M6 5v14M18 5v14M3 8h3M18 8h3M3 16h3M18 16h3M6 11h12"/></svg>
 Тренировки
 </button>
+<button class="tab" id="tab-cal" onclick="goTab('cal')">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
+Календарь
+</button>
 <button class="tab" id="tab-lists" onclick="goTab('lists')">
 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/></svg>
 Списки
@@ -152,6 +141,6 @@ oninput="autoH(this)" onkeydown="chatKey(event)"></textarea>
 </div>
 </div>
 <div id="toast"></div>
-<script src="app.js?v=8"></script>
+<script src="app.js?v=9"></script>
 </body>
 </html>
