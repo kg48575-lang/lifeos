@@ -143,17 +143,8 @@ loaded.add(name);
 if (name === 'health') loadHealth();
 if (name === 'workouts') loadWorkouts();
 if (name === 'lists') loadLists();
+if (name === 'cal') loadCalendar();
 }
-}
-let margoInited = false;
-function openMargoPanel() {
-document.getElementById('margo-panel').classList.add('open');
-document.getElementById('margo-backdrop').classList.add('open');
-if (!margoInited) { margoInited = true; initMargo(); }
-}
-function closeMargoPanel() {
-document.getElementById('margo-panel').classList.remove('open');
-document.getElementById('margo-backdrop').classList.remove('open');
 }
 function loadAll() { loadHome(); }
 function showSkeleton(containerId, count = 3) {
@@ -1238,83 +1229,89 @@ if (!Object.keys(byP).length) html += '<div class="empty">Список пуст<
 html += '</div>';
 document.getElementById('lt-gifts').innerHTML = html;
 }
-function initMargo() {
-const cmds = [
-{ icon:'📅', label:'Расписание', cmd:'расписание' },
-{ icon:'💊', label:'БАДы', cmd:'бады' },
-{ icon:'📊', label:'Аналитика', cmd:'аналитика здоровья' },
-{ icon:'✦', label:'Полный анализ', cmd:'полная аналитика' },
-];
-document.getElementById('qa-grid').innerHTML = cmds.map(c =>
-`<button class="qa-btn" onclick="sendCmd('${c.cmd}')">
-<span class="qa-icon">${c.icon}</span>${c.label}
-</button>`
-).join('');
+
+// ===================== КАЛЕНДАРЬ =====================
+let calYear, calMonth, calSel, calData = {};
+const CAL_MONTHS = ['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
+const CAL_DOW = ['Пн','Вт','Ср','Чт','Пт','Сб','Вс'];
+function calPad(n) { return String(n).padStart(2, '0'); }
+function calIso(y, m, d) { return y + '-' + calPad(m + 1) + '-' + calPad(d); }
+function calKind(title) {
+const t = (title || '').toLowerCase();
+if (/тренир|зал|йога|пилатес|растяжк/.test(t)) return { cls: 'workout', icon: '🟢' };
+if (/мастер|встреч|подруг|девоч|сестр|мам|родител|друз|гости|кафе|ужин|др\b|день рожд/.test(t)) return { cls: 'social', icon: '🟣' };
+if (/маникюр|массаж|косметолог|чистк|парикмах|спа|психолог|терап/.test(t)) return { cls: 'care', icon: '🩷' };
+if (/врач|анализ|узи|стомат|клиник/.test(t)) return { cls: 'health', icon: '🔵' };
+if (/работ|созвон|митинг|дедлайн/.test(t)) return { cls: 'work', icon: '⚪' };
+return { cls: 'other', icon: '🟤' };
 }
-function sendCmd(cmd) {
-document.getElementById('chat-inp').value = cmd;
-chatSend();
+function loadCalendar() {
+const now = new Date();
+calYear = now.getFullYear(); calMonth = now.getMonth();
+calSel = calIso(calYear, calMonth, now.getDate());
+fetchCalMonth();
 }
-function addBubble(text, isMe) {
-const d = document.createElement('div');
-d.className = 'bubble ' + (isMe ? 'bubble-me' : 'bubble-margo');
-d.textContent = text;
-document.getElementById('chat-area').appendChild(d);
-d.scrollIntoView({ behavior:'smooth' });
+async function fetchCalMonth() {
+showBload('cal-flow');
+const key = calYear + '-' + calPad(calMonth + 1);
+if (!calData[key]) {
+const r = await call({ action: 'calendar_month', year: calYear, month: calMonth + 1 });
+calData[key] = (r && r.days) ? r.days : {};
+if (r && r.error) { document.getElementById('cal-flow').innerHTML = '<div class="empty">' + r.error + '</div>'; return; }
 }
-async function chatSend() {
-const inp = document.getElementById('chat-inp');
-const text = inp.value.trim();
-if (!text) return;
-inp.value = ''; autoH(inp);
-addBubble(text, true);
-const typing = document.createElement('div');
-typing.className = 'bubble bubble-margo';
-typing.textContent = '…';
-document.getElementById('chat-area').appendChild(typing);
-if (/фокус/i.test(text)) {
-const plan = await call({ action: 'focus_mode', text });
-typing.remove();
-if (plan.error) { addBubble('Не получилось собрать план: ' + plan.error, false); return; }
-let out = '🎯 Фокус\n\nРабота (до 18:00):\n';
-out += plan.work.length ? plan.work.map(t => ` • ${t.title}${t.note ? ' — ' + t.note : ''}`).join('\n') : ' (пусто)';
-out += '\n\nОстальное (после 18:00-19:00):\n';
-out += plan.other.length ? plan.other.map(t => ` • ${t.title}${t.note ? ' — ' + t.note : ''}`).join('\n') : ' (пусто)';
-if (plan.reserve && plan.reserve.length) {
-out += '\n\nОтложено (когда основное сделано):\n';
-out += plan.reserve.map(t => ` • ${t.title}`).join('\n');
+renderCalendar();
 }
-addBubble(out.trim(), false);
-return;
+function calShift(delta) {
+calMonth += delta;
+if (calMonth < 0) { calMonth = 11; calYear--; }
+if (calMonth > 11) { calMonth = 0; calYear++; }
+calSel = calIso(calYear, calMonth, 1);
+fetchCalMonth();
 }
-const r = await call({ action:'ask_margo', text });
-typing.remove();
-if (r.intent === 'items') {
-const w = r.written || [];
-const ok = w.filter(x => !x.error);
-if (!ok.length) { addBubble('Не получилось записать пункты.', false); return; }
-let out = `Записала ${ok.length}:\n`;
-ok.forEach(x => {
-if (x.type === 'task') out += `${x.num}. ${x.title}${x.category ? ' (' + x.category + ')' : ''}\n`;
-else out += `${x.num}. ${x.title}${x.date ? ' — ' + x.date + (x.time ? ' ' + x.time : '') : ''}\n`;
+function calToday() {
+const now = new Date();
+calYear = now.getFullYear(); calMonth = now.getMonth();
+calSel = calIso(calYear, calMonth, now.getDate());
+fetchCalMonth();
+}
+function calSelect(iso) { calSel = iso; renderCalendar(); }
+function renderCalendar() {
+const key = calYear + '-' + calPad(calMonth + 1);
+const days = calData[key] || {};
+const first = new Date(calYear, calMonth, 1);
+const lead = (first.getDay() + 6) % 7;
+const total = new Date(calYear, calMonth + 1, 0).getDate();
+const now = new Date();
+const todayIso = calIso(now.getFullYear(), now.getMonth(), now.getDate());
+let html = '<div class="cal-head"><button class="cal-nav" onclick="calShift(-1)">‹</button>'
++ '<div class="cal-month">' + CAL_MONTHS[calMonth] + ' ' + calYear + '</div>'
++ '<button class="cal-nav" onclick="calShift(1)">›</button></div>';
+html += '<div class="cal-grid">' + CAL_DOW.map(d => '<div class="cal-dow">' + d + '</div>').join('');
+for (let i = 0; i < lead; i++) html += '<div class="cal-cell empty"></div>';
+for (let d = 1; d <= total; d++) {
+const iso = calIso(calYear, calMonth, d);
+const evs = days[iso] || [];
+const kinds = [...new Set(evs.map(e => calKind(e.title).cls))].slice(0, 3);
+html += '<button class="cal-cell' + (iso === todayIso ? ' today' : '') + (iso === calSel ? ' sel' : '') + '" onclick="calSelect(\'' + iso + '\')">'
++ '<span class="cal-num">' + d + '</span>'
++ '<span class="cal-dots">' + kinds.map(k => '<i class="cal-dot ' + k + '"></i>').join('') + '</span></button>';
+}
+html += '</div>';
+html += '<div class="cal-today-link"><button class="btn btn-ghost" onclick="calToday()">Сегодня</button></div>';
+const selEvs = days[calSel] || [];
+const sd = new Date(calSel + 'T12:00:00');
+const dayNames = ['воскресенье','понедельник','вторник','среда','четверг','пятница','суббота'];
+html += '<div class="cal-day"><div class="cal-day-title">' + sd.getDate() + ' ' + CAL_MONTHS[sd.getMonth()].toLowerCase().replace(/ь$/, 'я').replace(/т$/, 'та').replace(/й$/, 'я') + ', ' + dayNames[sd.getDay()] + '</div>';
+if (!selEvs.length) html += '<div class="empty">Свободный день</div>';
+selEvs.forEach(e => {
+const k = calKind(e.title);
+const time = e.allDay ? 'весь день' : (e.time + (e.endTime ? '–' + e.endTime : ''));
+html += '<div class="cal-ev ' + k.cls + '"><div class="cal-ev-time">' + time + '</div><div class="cal-ev-title">' + k.icon + ' ' + e.title + '</div></div>';
 });
-addBubble(out.trim(), false);
-loaded.delete('lists');
-return;
+html += '</div>';
+document.getElementById('cal-flow').innerHTML = html;
 }
-if (r.intent === 'get_schedule') {
-addBubble('Расписание лучше смотреть через бота в Telegram — там полный доступ к Calendar.', false);
-} else if (r.intent === 'training_advice') {
-addBubble('Совет по тренировке зависит от фазы цикла. Открой бота в Telegram для детального ответа.', false);
-} else if (r.intent === 'add_event') {
-addBubble(`Запишу "${r.data?.title||text}" через Telegram-бота — там есть доступ к Google Calendar.`, false);
-} else if (r.error) {
-addBubble('Не смогла обработать. Попробуй через бота в Telegram.', false);
-} else {
-addBubble('Команда распознана. Для выполнения используй бота Ива в Telegram.', false);
-}
-}
-function chatKey(e) { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); chatSend(); } }
+
 async function completeTask(id, el) {
 const row = el.closest('.task-row');
 row.classList.add('done');
